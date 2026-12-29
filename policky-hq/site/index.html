@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Game Farm</title>
+<meta name="claude:search" content="Download page for Game Farm, a 3D poultry breeding game for Windows computers. A button saves the game as a zip file, with three steps to install it and a list of the keys. Shows two roosters sparring in front of a red coop. Also called a chicken game, farm game or game installer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161311);--ink:light-dark(#2a1712,#f6eee9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+header{background:#8f2219;color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+header div{padding:clamp(24px,4vw,56px) max(16px,4vw);align-self:center}
+header img{display:block;width:100%;height:100%;min-height:260px;max-height:62vh;object-fit:cover}
+h1{margin:0 0 12px;font-size:clamp(36px,5vw,52px);line-height:1.05;font-weight:800}
+h2{margin:0 0 12px;font-size:26px;line-height:1.1}
+p{margin:0 0 16px;max-width:60ch}
+button{font:700 19px Rubik,system-ui,sans-serif;background:#ffd23f;color:#2a1712;border:0;border-radius:10px;min-height:52px;padding:10px 26px;cursor:pointer}
+button:hover{background:#ffe07a}button:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#note{margin:14px 0 0;min-height:1.55em}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(24px,5vw,72px);padding:40px max(16px,4vw) 56px;max-width:1240px;margin:auto}
+ol{margin:0;padding-left:1.3em}li{margin-bottom:10px;padding-left:4px}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid color-mix(in srgb,var(--ink) 18%,transparent);vertical-align:top}
+th{font-weight:700;width:40%}
+@media(max-width:800px){header,main{grid-template-columns:minmax(0,1fr)}header img{order:-1;height:260px}}
+</style></head><body>
+<header><div><h1>Game Farm</h1>
+<p>Raise and breed chickens, ducks, guineas, turkeys and goats on a 3D farm. For Windows 10 and 11 computers.</p>
+<button id="get">Download the game</button>
+<p id="note" role="status"></p></div>
+<img src="roosters.jpg" alt="Two roosters sparring in front of the coop"></header>
+<main>
+<section><h2>Install it</h2>
+<ol><li>Download the zip on the computer you want to play on.</li>
+<li>Right-click the zip, choose Extract All, and open the new Game Farm folder.</li>
+<li>Double-click <b>Play.bat</b>. The first time, it downloads the Godot game engine (67 MB) from Godot's official GitHub page. After that the game works offline.</li></ol>
+<p>Windows may warn you before it runs a downloaded file. Each computer keeps its own farm. To update, download again and extract to a new folder; your saved farm stays.</p></section>
+<section><h2>Keys</h2>
+<table><tr><th>WASD, mouse</th><td>Walk and look</td></tr><tr><th>Shift, Space, C</th><td>Run, jump, crouch</td></tr><tr><th>Left click</th><td>Use the tool in your hand</td></tr><tr><th>E</th><td>Use, gather, open details</td></tr><tr><th>Q</th><td>Pick up a bird, or set a nest to hatch</td></tr><tr><th>V</th><td>Become a chicken</td></tr><tr><th>H</th><td>Full guide</td></tr></table></section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script type="module">
+const get=document.getElementById('get'),note=document.getElementById('note');
+get.addEventListener('click',async()=>{
+  get.disabled=true;note.textContent='Packing the game…';
+  try{
+    const downloads=await window.claude?.use?.('downloads');
+    if(!downloads){note.textContent="Downloads aren't available in this view. Open this page on claude.ai while signed in, on a Windows computer.";return}
+    const reply=await fetch('game-files.json');
+    if(!reply.ok)throw new Error(`game-files.json: ${reply.status}`);
+    const zip=new JSZip(),folder=zip.folder('Game Farm');
+    for(const f of await reply.json())folder.file(f.path,f.text??f.base64,{base64:f.text===undefined});
+    const data=await zip.generateAsync({type:'blob',compression:'DEFLATE'});
+    await downloads.save({filename:'Game Farm.zip',data});
+    note.textContent='Saved. Now extract the zip and run Play.bat.';
+  }catch(e){
+    console.error(e);
+    note.textContent=e.code==='declined'?'Download cancelled.':"The download didn't work. Reload the page and try again.";
+  }finally{get.disabled=false}
+});
+</script>
+</body></html>

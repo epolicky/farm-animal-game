@@ -1,0 +1,8 @@
+# Play.bat downloads the engine
+godot/
+# Godot rebuilds this cache
+.godot/
+# Made by policky-hq/build.py
+policky-hq/site/game-files.json
+__pycache__/
+.claude/settings.local.json
