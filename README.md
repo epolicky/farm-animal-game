@@ -35,7 +35,7 @@ The Games tab of policky-hq links to a [download page](https://claude.ai/artifac
 - `game/scripts/world.gd`: land and coop sites; `coop.gd`: one coop; `flora.gd`: trees, bushes and plants
 - `game/scripts/predator.gd`: night raiders
 - `game/shaders/sky.gdshader`: sunrise, sunset, stars and clouds
-- `game/tests/run.sh <godot console exe>`: gameplay tests
+- `game/tests/run.sh <godot console exe>`: gameplay tests. Exits 1 if any part fails. GitHub Actions runs them on Linux on every push (`.github/workflows/tests.yml`)
 
 ## Sound credits
 
