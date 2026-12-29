@@ -2,9 +2,9 @@ class_name Chicken
 extends Node3D
 ## One bird: needs, growth, genetics and behaviour.
 
-enum { IDLE, WALK, PECK, HUNT, FEED, WATER, GRAIN, FOLLOW, PLAY, NEST, BROOD, BED, ROOST, CROW, COURT, DUST, HELD, AVATAR, GUARD, SPAR, SWIM }
+enum { IDLE, WALK, PECK, HUNT, FEED, WATER, GRAIN, FOLLOW, PLAY, NEST, BROOD, BED, ROOST, CROW, COURT, DUST, HELD, AVATAR, GUARD, SPAR, SWIM, HERD, TIDBIT }
 
-const DOING := ["resting", "strolling", "scratching for food", "chasing a bug", "eating", "drinking", "eating scratch grain", "following you", "playing", "laying an egg", "sitting on eggs", "heading to the coop", "roosting", "crowing", "courting", "dust bathing", "being held", "being you", "guarding the flock", "sparring for rank", "swimming"]
+const DOING := ["resting", "strolling", "scratching for food", "chasing a bug", "eating", "drinking", "eating scratch grain", "following you", "playing", "laying an egg", "sitting on eggs", "heading to the coop", "roosting", "crowing", "courting", "dust bathing", "being held", "being you", "guarding the flock", "sparring for rank", "swimming", "herding the hens", "calling the hens to a bug"]
 
 ## Other poultry swap chicken sounds for their own.
 const CALLS := {
@@ -30,6 +30,9 @@ var mate := 0
 var home := 0 # index of the coop this bird sleeps in
 var on_guard := false
 var mother := 0 # id of the hen a chick follows
+
+## A rooster turns back a hen this far from the rest of his flock.
+const STRAY := 8.0
 
 var state := IDLE
 var model := ChickenModel.new()
@@ -61,6 +64,10 @@ var _heading := 0.0
 var _spin := 0.0
 var _unseen := 0.0
 var _skip := 0
+var _herd_rest := randf_range(4.0, 12.0) # seconds until a rooster looks for strays again
+var _herded := 0.0 # seconds a hen keeps walking after her rooster shoos her
+var _flock_spot := Vector3.ZERO # where a rooster is driving a stray hen
+var _calls := 0.0
 
 
 func _ready() -> void:
@@ -307,6 +314,8 @@ func treat() -> void:
 
 
 func eat_bug(bug: Bug) -> void:
+	if bug.is_queued_for_deletion():
+		return
 	food = minf(food + bug.info.food, 100.0)
 	water = minf(water + bug.info.food * 0.3, 100.0)
 	happy = minf(happy + 2.0, 100.0)
@@ -386,6 +395,8 @@ func _behave(delta: float) -> void:
 		settle()
 	_timer -= delta
 	_think -= delta
+	_herd_rest -= delta
+	_herded = maxf(_herded - delta, 0.0)
 	if _think <= 0.0:
 		_think = randf_range(0.3, 0.5)
 		_decide()
@@ -480,6 +491,10 @@ func _decide() -> void:
 		return
 	if state == BED:
 		state = IDLE
+	if state in [HERD, TIDBIT]:
+		return
+	if _herded > 0.0 and state == WALK and not _path.is_empty():
+		return # her rooster is driving her back to the flock
 	if _stage == "chick" and _follow_mother():
 		return
 	var chicks := my_chicks()
@@ -533,13 +548,28 @@ func _decide() -> void:
 				_hen = hen
 				_go(COURT, hen.position, 15.0)
 				return
+	if is_rooster() and _keep_flock():
+		return
 	var near := 5.5 if food < 95.0 or randf() < 0.25 else 0.0 # full birds are choosy
 	if not chicks.is_empty():
 		near = minf(near, 0.0 if _waiting else 1.8) # stay with the brood
 	var reach := near
+	# A rooster hunts among his hens, and a hen doesn't wander off from her rooster after bugs.
+	var mid := position
+	var leash := INF
+	if is_rooster():
+		var flock := flock_hens()
+		if not flock.is_empty():
+			mid = middle(flock)
+			leash = 6.0
+	elif female and _stage == "adult" and chicks.is_empty():
+		var roo := my_rooster()
+		if roo:
+			mid = roo.position
+			leash = 9.0
 	for bug in Game.bugs:
 		var gap := bug.position.distance_to(position)
-		if gap < near and bug.reachable() and world.in_coop(bug.position) == world.in_coop(position):
+		if gap < near and bug.reachable() and world.in_coop(bug.position) == world.in_coop(position) and bug.position.distance_to(mid) < leash:
 			near = gap
 			_bug = bug
 	if near < reach:
@@ -573,10 +603,19 @@ func _potter() -> void:
 	else:
 		var center := position
 		var spread := 9.0 if my_chicks().is_empty() else 4.0
+		var hens := flock_hens() if is_rooster() else []
+		if not hens.is_empty(): # a rooster potters among his hens
+			center = middle(hens)
+			spread = 3.0
 		if species() == "guinea": # guineas travel as a gang
 			var gang := Game.chickens.filter(func(c): return c != self and c.species() == "guinea" and c._stage != "chick")
 			if not gang.is_empty():
 				center = gang.pick_random().position
+				spread = 3.5
+		elif female and _stage == "adult" and spread > 5.0:
+			var roo := my_rooster()
+			if roo and roo.position.distance_to(position) > 4.0: # hens drift back toward their rooster
+				center = roo.position
 				spread = 3.5
 		_go(WALK, Game.world.random_open(center, spread), 20.0)
 
@@ -587,6 +626,8 @@ func _act(delta: float) -> void:
 		pace = 1.3 # little legs, always catching up
 		if state == WALK and not _path.is_empty() and _path[-1].distance_to(position) > 2.0:
 			pace = 2.1
+	elif _herded > 0.0:
+		pace = 1.5 # hurrying back to the flock
 	elif not my_chicks().is_empty():
 		pace = 0.55 # a mother walks slowly for her brood
 	match state:
@@ -641,6 +682,10 @@ func _act(delta: float) -> void:
 			_spar(delta)
 		SWIM:
 			_swim(delta)
+		HERD:
+			_herd(delta)
+		TIDBIT:
+			_tidbit(delta)
 		BROOD:
 			model.speed = 0.0
 			model.pose = "sit"
@@ -665,6 +710,8 @@ func _chase_bug(delta: float) -> void:
 			state = IDLE
 			_timer = 0.5
 	elif _bug.reachable():
+		if is_rooster() and food > 30.0 and _offer(_bug):
+			return
 		if _bug.altitude > 0.3:
 			model.flap = 0.6
 		eat_bug(_bug)
@@ -867,6 +914,140 @@ func _follow_mother() -> bool:
 		else:
 			_go(WALK, spot, 4.0)
 	return true
+
+
+# --- a rooster and his hens ----------------------------------------------------
+
+func flock_hens() -> Array:
+	## The grown hens a rooster looks after: those of his coop, or else any of his kind.
+	var free := func(c: Chicken) -> bool: return c.female and c._stage == "adult" and c.species() == species() and c.state not in [HELD, AVATAR, ROOST, BED, NEST, BROOD]
+	var mine := Game.chickens.filter(func(c): return free.call(c) and c.home == home)
+	return mine if not mine.is_empty() else Game.chickens.filter(free)
+
+
+func my_rooster() -> Chicken:
+	## The nearest grown male of her kind from her coop, if any.
+	var best: Chicken
+	for c in Game.chickens:
+		if c.is_rooster() and c.species() == species() and c.home == home and c.state not in [HELD, AVATAR] and (best == null or c.position.distance_to(position) < best.position.distance_to(position)):
+			best = c
+	return best
+
+
+static func middle(birds: Array) -> Vector3:
+	var sum := Vector3.ZERO
+	for b in birds:
+		sum += b.position
+	return sum / birds.size()
+
+
+func _keep_flock() -> bool:
+	## Keeps a rooster with his hens. Returns true when he sets off to rejoin them or fetch a stray.
+	var hens := flock_hens()
+	if hens.is_empty():
+		return false
+	if _herd_rest <= 0.0 and hens.size() >= 2:
+		for hen in hens:
+			var rest := hens.filter(func(h): return h != hen)
+			var spot := middle(rest)
+			if hen.position.distance_to(spot) > STRAY and hen._herded <= 0.0 and hen.state in [IDLE, WALK, PECK, DUST, HUNT] and hen.my_chicks().is_empty() and not Game.world.in_coop(hen.position) and not Game.chickens.any(func(r): return r != self and r.state == HERD and r._hen == hen):
+				_hen = hen
+				_flock_spot = spot
+				_go(HERD, _behind(hen), 15.0 + hen.position.distance_to(position) * 1.2)
+				return true
+		_herd_rest = randf_range(2.0, 4.0)
+	if state == WALK and _timer > 0.0 and not _path.is_empty():
+		return false
+	var center := middle(hens)
+	if position.distance_to(center) > 6.0:
+		_go(WALK, Game.world.random_open(center, 2.5), 12.0)
+		return true
+	var nearest: Chicken = hens[0]
+	for hen in hens:
+		if hen.position.distance_to(position) < nearest.position.distance_to(position):
+			nearest = hen
+	if nearest.position.distance_to(position) > 4.5:
+		_go(WALK, Game.world.random_open(nearest.position.lerp(center, 0.3), 1.5), 12.0)
+		return true
+	return false
+
+
+func _behind(hen: Chicken) -> Vector3:
+	var away := hen.position - _flock_spot
+	away.y = 0
+	return Game.world.nearest_open(hen.position + away.normalized() * 1.3)
+
+
+func _herd(delta: float) -> void:
+	if not is_instance_valid(_hen) or _hen.state in [HELD, AVATAR, ROOST, BED, NEST, BROOD] or _timer <= 0.0 or _hen.position.distance_to(_flock_spot) < 3.5:
+		state = IDLE
+		_timer = 0.0
+		_herd_rest = randf_range(8.0, 20.0)
+		return
+	var rest := flock_hens().filter(func(h): return h != _hen)
+	if not rest.is_empty():
+		_flock_spot = middle(rest)
+	var spot := _behind(_hen)
+	if (_path.is_empty() and position.distance_to(spot) > 0.6) or (not _path.is_empty() and _path[-1].distance_to(spot) > 1.2):
+		_path = Game.world.route(position, spot)
+	model.pose = "walk"
+	if _pick_up_gait(delta, 2.2) or position.distance_to(_hen.position) < 1.6:
+		model.pose = "court" # wing down, sidling at her
+		face(_hen.position - position, delta)
+		if _hen._herded <= 0.0:
+			_hen.shoo(_flock_spot)
+			cry("cluck2", -4.0)
+
+
+func shoo(to: Vector3) -> void:
+	## Her rooster is driving her back to the others.
+	_go(WALK, Game.world.random_open(to, 1.5), 12.0)
+	_herded = 12.0
+	model.flap = 0.3
+
+
+func _offer(bug: Bug) -> bool:
+	## A rooster who finds a bug calls his hens over to eat it.
+	if not Game.chickens.any(func(c): return _hungry_hen(c, 12.0)):
+		return false
+	state = TIDBIT
+	_timer = 8.0
+	_calls = 0.0
+	bug.pinned = 1.0
+	var back := position - (bug.position - position).normalized() * 0.3
+	if Game.world.is_open(back):
+		position = Vector3(back.x, position.y, back.z)
+	return true
+
+
+func _hungry_hen(c: Chicken, reach: float) -> bool:
+	return c.female and c._stage == "adult" and c.species() == species() and c.food < 99.0 and c.state in [IDLE, WALK, PECK, DUST, HUNT, GRAIN] and c.position.distance_to(position) < reach and Game.world.in_coop(c.position) == Game.world.in_coop(position)
+
+
+func _tidbit(delta: float) -> void:
+	if not is_instance_valid(_bug) or _bug.is_queued_for_deletion():
+		_bug = null
+		state = IDLE
+		_timer = randf_range(1.0, 2.5)
+		return
+	_bug.pinned = 0.5 # held down under his beak
+	model.pose = "peck" # picking it up and dropping it, over and over
+	model.speed = 0.0
+	face(_bug.position - position, delta)
+	_calls -= delta
+	if _calls <= 0.0:
+		_calls = randf_range(0.8, 1.2)
+		cry("tidbit", -2.0, 30.0)
+		for c in Game.chickens:
+			if _hungry_hen(c, 12.0) and c._bug != _bug:
+				c._bug = _bug
+				c.state = HUNT
+				c._timer = 9.0
+	if _timer <= 0.0: # nobody came
+		eat_bug(_bug)
+		_bug = null
+		state = PECK
+		_timer = 0.7
 
 
 # --- rank --------------------------------------------------------------------

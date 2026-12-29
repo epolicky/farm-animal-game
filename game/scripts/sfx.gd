@@ -39,6 +39,11 @@ func _ready() -> void:
 	sounds.guinea = _voice(1.25, buckwheat, [0.7, 1.0, 0.5, 0.25], 0.22)
 	sounds.guinea2 = _voice(0.2, [[0.0, 900, 0.0], [0.02, 1150, 0.8], [0.12, 950, 0.5], [0.2, 800, 0.0]], [0.7, 1.0, 0.5, 0.25], 0.25)
 	sounds.bleat = _voice(0.8, [[0.0, 330, 0.0], [0.05, 430, 0.9], [0.5, 410, 0.8], [0.8, 330, 0.0]], [0.5, 0.9, 1.0, 0.8, 0.6, 0.4, 0.25], 0.12, 8.0)
+	var tuk := []
+	for i in 5: # a rooster's quick "tuk-tuk-tuk" over food
+		for p in [[0.0, 330, 0.0], [0.012, 440, 1.0], [0.05, 350, 0.5], [0.08, 280, 0.0]]:
+			tuk.append([p[0] + i * 0.11, p[1], p[2]])
+	sounds.tidbit = _voice(0.55, tuk, [0.7, 1.0, 0.6, 0.35, 0.2], 0.2)
 	sounds.step = _noise(0.1, 0.25, 0.25)
 	sounds.pour = _noise(0.7, 0.4, 0.5)
 	sounds.scatter = _noise(0.3, 0.4, 0.95)

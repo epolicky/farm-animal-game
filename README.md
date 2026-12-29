@@ -20,6 +20,7 @@ One day lasts 10 minutes. The farm saves each morning and when you quit.
 - **Predators:** they prowl on some nights from day 2. One grown rooster per ten birds always drives them off.
 - **Goats:** buy does and bucks at the market and keep the hay rack by the goat shed filled. A well-fed doe has kids three days after a buck courts her.
 - **Pecking order:** roosters spar for rank. Click a rooster and press E to see where he stands.
+- **Rooster and hens:** a rooster stays with his hens, herds back strays, and clucks to call them over when he finds a bug.
 
 ## Playing on other computers
 

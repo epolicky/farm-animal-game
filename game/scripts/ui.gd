@@ -499,6 +499,7 @@ func _help(body: Control) -> void:
 		["Property", "The market sells more land, bigger coops and extra coops. You can also build at any signposted coop site. Every coop has its own roosts, nest boxes, feeder and waterer, and one refill tops up them all."],
 		["Predators", "Foxes, raccoons, coyotes and bobcats prowl late at night. One grown rooster for every ten birds always drives them off. With fewer, you may lose a bird. You can also chase a predator away yourself by running at it."],
 		["Pecking order", "Roosters spar to settle who is boss. Bigger, healthier, hardier birds usually win. Lower birds give way and leave the hens near a better rooster alone, unless you pick them as a mate."],
+		["Rooster and hens", "A rooster keeps close to the hens of his coop and herds back any hen that strays. When he finds a bug he clucks \"tuk-tuk-tuk\" and holds it down for a hen to eat."],
 		["Other poultry", "The market also sells ducks, guineas and turkeys. Each breeds with its own kind. Ducks swim in the pond, guineas roam in a gang and shriek at predators, and toms strut and gobble. Only roosters fight predators."],
 		["Chicks", "Chicks stay in a brood beside their hen. Chicks from the incubator adopt a nearby hen."],
 		["Goats", "Buy does and bucks at the market. They live in the open shed west of the house, with room for %d. Keep the rack filled with hay; they share the birds' water supply. You can also hand-feed them scratch grain: pick it with 2 and click a goat." % Game.GOAT_CAP],

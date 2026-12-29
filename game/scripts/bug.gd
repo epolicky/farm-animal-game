@@ -4,6 +4,7 @@ extends Node3D
 var kind := "ant"
 var info: Dictionary
 var altitude := 0.0
+var pinned := 0.0 # seconds a rooster holds it down for his hens
 var _dir := Vector3.FORWARD
 var _timer := 0.0
 var _hop := 0.0
@@ -92,6 +93,10 @@ func _process(delta: float) -> void:
 			altitude = 0.6 + 0.5 * sin(_time * 0.7) + 0.08 * sin(_time * 5.0)
 			for i in _wings.size():
 				_wings[i].rotation.z = (1.0 if i == 0 else -1.0) * sin(_time * (14.0 if kind in ["butterfly", "moth"] else 60.0)) * 0.9
+	if pinned > 0.0:
+		pinned -= delta
+		altitude = 0.0
+		pace = 0.0
 	for i in _segments.size():
 		_segments[i].position.x = sin(_time * 4.0 + i) * info.span * 0.18
 	if _glow:

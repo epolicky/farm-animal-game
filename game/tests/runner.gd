@@ -31,7 +31,7 @@ func wait_until(test: Callable, seconds: float) -> bool:
 func _tests() -> void:
 	## Parts are independent, so they can run as parallel processes.
 	seed(int(OS.get_environment("SEED")) if OS.has_environment("SEED") else 1)
-	var parts := {"core": _core, "range": _range, "breed": _breed, "night": _night, "input": _input_events, "land": _land, "raid": _raid, "oldsave": _old_save, "social": _social, "poultry": _poultry, "goats": _goats}
+	var parts := {"core": _core, "range": _range, "breed": _breed, "night": _night, "input": _input_events, "land": _land, "raid": _raid, "oldsave": _old_save, "social": _social, "rooster": _rooster, "poultry": _poultry, "goats": _goats}
 	var args := OS.get_cmdline_user_args()
 	for part in parts:
 		if args.size() < 2 or part in args:
@@ -294,6 +294,73 @@ func _social() -> void:
 	check(low > 0.0 and low < 0.1 and g.sun_height() > 1.0, "the sun is on the horizon at 6:00 and high at 1 pm")
 	g.hour = 20.1
 	check(g.sun_height() < 0.0, "the sun has set after 8 pm")
+
+
+func _rooster() -> void:
+	var g := Game
+	var w := g.world
+	g.money = 9000.0
+	for i in 3:
+		g.buy_chicken("leghorn", 0, true, false)
+	var hens := g.chickens.filter(func(c): return c.female)
+	var roo: Chicken = g.chickens.filter(func(c): return c.is_rooster())[0]
+	for c in g.chickens:
+		c.food = 95.0
+		c.water = 95.0
+		c.lay = 0.0
+	g.hour = 8.0
+	await wait_until(func(): return false, 40)
+	# He keeps close to his hens.
+	var close := 0
+	var total := 0
+	var away := {}
+	for i in 30 * 40:
+		await get_tree().process_frame
+		if i % 15 == 0 and roo.state not in [Chicken.HERD, Chicken.COURT]: # fetching or courting a hen at the edge takes him away for a while
+			total += 1
+			var flock := roo.flock_hens()
+			var ok := roo.position.distance_to(Chicken.middle(flock)) < 9.0 and flock.any(func(c): return c.position.distance_to(roo.position) < 5.0)
+			close += int(ok)
+			if not ok:
+				var why: String = Chicken.DOING[roo.state]
+				away[why] = away.get(why, 0) + 1
+	if close <= total * 0.8:
+		print("away while: ", away)
+	check(close > total * 0.8, "the rooster stays with his hens (%d%% of the time, apart from herding and courting)" % (close * 100 / total))
+	# He turns back a hen that wanders off.
+	var stray: Chicken = hens[0]
+	var others := hens.filter(func(c): return c != stray)
+	stray.position = w.random_open(Chicken.middle(others) + Vector3(16, 0, 0), 1.0)
+	stray.state = Chicken.IDLE
+	stray._timer = 30.0
+	roo._herd_rest = 0.0
+	var herded := [false]
+	var back: bool = await wait_until(func():
+		herded[0] = herded[0] or roo.state == Chicken.HERD
+		return stray.position.distance_to(Chicken.middle(others)) < 5.0, 60)
+	check(herded[0] and back, "the rooster herds a stray hen back to the flock (%.1f m away)" % stray.position.distance_to(Chicken.middle(others)))
+	# He calls the hens to a bug he finds instead of eating it.
+	for c in hens:
+		c.food = 70.0
+		c.position = w.random_open(roo.position, 4.0)
+	roo.food = 80.0
+	var bug := Bug.new()
+	bug.setup("ant", roo.position + Vector3(0.1, 0, 0))
+	g.main.add_child(bug)
+	g.bugs.append(bug)
+	roo._bug = bug
+	roo.state = Chicken.HUNT
+	roo._timer = 6.0
+	var called := [false]
+	var bug_id := bug.get_instance_id()
+	var hen_food := hens.map(func(c): return c.food)
+	var gone: bool = await wait_until(func():
+		called[0] = called[0] or roo.state == Chicken.TIDBIT
+		return not is_instance_id_valid(bug_id) or (instance_from_id(bug_id) as Node).is_queued_for_deletion(), 20)
+	var fed := false
+	for i in hens.size():
+		fed = fed or hens[i].food > hen_food[i] + 1.0
+	check(called[0] and gone and fed and roo.food < 80.0, "the rooster clucks over a bug and a hen eats it")
 
 
 func _poultry() -> void:
