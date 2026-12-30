@@ -508,6 +508,24 @@ func _input_events() -> void:
 	DirAccess.remove_absolute(g.save_path)
 	g.persist = false
 
+	# Picking an item far down a list rebuilds the window; the list stays put.
+	g.ui.open("market")
+	await get_tree().process_frame
+	var list: ScrollContainer = g.ui._window.find_children("*", "ScrollContainer", true, false)[0]
+	list.scroll_vertical = 100000
+	await get_tree().process_frame
+	var bottom := list.scroll_vertical
+	var picks := list.find_children("*", "Button", true, false)
+	picks[picks.size() - 1].pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	list = g.ui._window.find_children("*", "ScrollContainer", true, false)[0]
+	check(bottom > 0 and list.scroll_vertical == bottom, "picking from the bottom of a list keeps it scrolled down")
+	list.scroll_vertical = 200
+	await get_tree().process_frame
+	check(g.ui._scroll_at == 200, "scrolling after a pick is remembered")
+	g.ui.close()
+
 
 func _range() -> void:
 	var g := Game
