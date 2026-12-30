@@ -13,6 +13,8 @@ More than one computer works on this project, through a shared Git repository. C
 
 Commit the `.uid` and `.import` files that Godot makes beside scripts and sounds.
 
+Commit as the user, `Eric Policky <21198945+epolicky@users.noreply.github.com>`, not as Claude: set `user.name` and `user.email` to that if they aren't already, and never override the author or committer. Keep the `Co-Authored-By: Claude …` line at the end of the message. Sign commits where the computer has a signing key set up.
+
 ## Updating the download on policky-hq
 
 The download page is https://claude.ai/artifact/XHRLNtFHs8Q3QJr2DXgGJ9. Update it only when the user asks, and only from an up-to-date `main` with everything committed and pushed. Otherwise it can lose another computer's changes.
