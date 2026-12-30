@@ -31,7 +31,7 @@ func build(dna: Dictionary, female: bool, stage: String) -> void:
 	MeshKit.add(_rig, MeshKit.loft("goat", [[0.44, 0.63, 0.01, 0.02], [0.4, 0.61, 0.1, 0.12], [0.24, 0.57, 0.155, 0.185], [0.0, 0.55, 0.17, 0.2], [-0.22, 0.58, 0.145, 0.185], [-0.35, 0.62, 0.1, 0.14], [-0.41, 0.64, 0.01, 0.02]], 18), coat)
 	_neck.position = Vector3(0, 0.66, -0.3)
 	_rig.add_child(_neck)
-	MeshKit.add(_neck, MeshKit.rod(0.115, 0.07, 0.42, 14), face, Vector3(0, 0.2, 0))
+	MeshKit.add(_neck, MeshKit.loft("goatneck", [[0.0, -0.02, 0.115, 0.115], [-0.008, 0.1, 0.1, 0.104], [-0.006, 0.25, 0.082, 0.086], [0.004, 0.37, 0.072, 0.075], [0.006, 0.44, 0.04, 0.042]], 16), face)
 	MeshKit.add(_neck, MeshKit.ball(0.13, 14), coat)
 	_head.position = Vector3(0, 0.42, 0)
 	_neck.add_child(_head)

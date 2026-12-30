@@ -8,6 +8,8 @@ static var _cache := {}
 static func loft(key: String, rings: Array, seg := 14) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
+	rings = _smooth(rings)
+	seg = maxi(seg + 4, 12)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -51,6 +53,28 @@ static func loft(key: String, rings: Array, seg := 14) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_cache[key] = mesh
 	return mesh
+
+
+## Adds rings along a Catmull-Rom curve between the given ones, so lofts bend
+## smoothly through their rings rather than in straight, faceted sections.
+static func _smooth(rings: Array, steps := 3) -> Array:
+	var out := []
+	var last := rings.size() - 1
+	for i in last:
+		var p0: Array = rings[maxi(i - 1, 0)]
+		var p1: Array = rings[i]
+		var p2: Array = rings[i + 1]
+		var p3: Array = rings[mini(i + 2, last)]
+		for k in steps:
+			var t := float(k) / steps
+			var ring := []
+			for c in 4:
+				var v: float = 0.5 * (2.0 * p1[c] + (p2[c] - p0[c]) * t + (2.0 * p0[c] - 5.0 * p1[c] + 4.0 * p2[c] - p3[c]) * t * t + (3.0 * p1[c] - p0[c] - 3.0 * p2[c] + p3[c]) * t * t * t)
+				# Keep each width between its neighbours' so tips don't bulge or pinch through.
+				ring.append(clampf(v, minf(p1[c], p2[c]), maxf(p1[c], p2[c])) if c >= 2 else v)
+			out.append(ring)
+	out.append(rings[last])
+	return out
 
 
 static func ball(radius: float, detail := 12) -> SphereMesh:

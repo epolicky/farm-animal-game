@@ -350,7 +350,7 @@ func _build_guinea(dna: Dictionary, adult: bool) -> void:
 	_neck.position = Vector3(0, 0.34, -0.14)
 	_body.add_child(_neck)
 	MeshKit.add(_neck, MeshKit.loft("guineaneck", [[0.03, -0.05, 0.075, 0.07], [0.0, 0.01, 0.052, 0.055], [-0.02, 0.06, 0.03, 0.032], [-0.028, 0.09, 0.022, 0.023]], 12), plain)
-	MeshKit.add(_neck, MeshKit.rod(0.021, 0.018, 0.1, 10), MeshKit.paint("#9fb4cc", 0.6), Vector3(0, 0.13, -0.032), Vector3(0.1, 0, 0))
+	MeshKit.add(_neck, MeshKit.loft("guineabare", [[-0.022, 0.06, 0.025, 0.026], [-0.029, 0.09, 0.024, 0.025], [-0.034, 0.125, 0.02, 0.021], [-0.04, 0.158, 0.019, 0.02], [-0.045, 0.18, 0.021, 0.022], [-0.046, 0.194, 0.01, 0.01]], 14), MeshKit.paint("#9fb4cc", 0.6))
 	_head.position = Vector3(0, 0.185, -0.045)
 	_neck.add_child(_head)
 	MeshKit.add(_head, MeshKit.ball(0.031, 14), skin, Vector3.ZERO, Vector3.ZERO, Vector3(0.85, 0.95, 1.2))
@@ -371,6 +371,17 @@ func _build_guinea(dna: Dictionary, adult: bool) -> void:
 		_toes(foot, MeshKit.paint(str(look.shank), 0.5), 0.85)
 
 
+## Z of the front surface of a loft at height y, for setting things onto it.
+static func _front(rings: Array, y: float) -> float:
+	for i in rings.size() - 1:
+		var a: Array = rings[i]
+		var b: Array = rings[i + 1]
+		if y <= b[1] or i == rings.size() - 2:
+			var t := clampf(inverse_lerp(a[1], b[1], y), 0.0, 1.0)
+			return lerpf(a[0] - a[3], b[0] - b[3], t)
+	return 0.0
+
+
 func _build_turkey(dna: Dictionary, female: bool, adult: bool) -> void:
 	var look: Dictionary = dna.look
 	var tom := not female and adult
@@ -387,7 +398,9 @@ func _build_turkey(dna: Dictionary, female: bool, adult: bool) -> void:
 	_neck.position = Vector3(0, 0.44, -0.14)
 	_body.add_child(_neck)
 	MeshKit.add(_neck, MeshKit.loft("turkeyneck", [[0.04, -0.06, 0.085, 0.08], [0.01, 0.0, 0.062, 0.065], [-0.015, 0.06, 0.036, 0.038], [-0.022, 0.09, 0.02, 0.02]], 12), neck_mat)
-	MeshKit.add(_neck, MeshKit.rod(0.025, 0.02, 0.15, 10), skin, Vector3(0, 0.12, -0.026), Vector3(0.12, 0, 0))
+	# Bare skin: a soft S-curve from inside the feather ruff up into the head
+	var bare := [[-0.008, 0.03, 0.03, 0.032], [-0.016, 0.08, 0.025, 0.027], [-0.027, 0.125, 0.021, 0.023], [-0.038, 0.163, 0.022, 0.024], [-0.043, 0.193, 0.024, 0.026], [-0.044, 0.212, 0.01, 0.01]]
+	MeshKit.add(_neck, MeshKit.loft("turkeybare", bare, 14), skin)
 	_head.position = Vector3(0, 0.205, -0.042)
 	_neck.add_child(_head)
 	MeshKit.add(_head, MeshKit.ball(0.031, 14), blue, Vector3.ZERO, Vector3.ZERO, Vector3(0.85, 0.9, 1.25))
@@ -395,9 +408,11 @@ func _build_turkey(dna: Dictionary, female: bool, adult: bool) -> void:
 	_eyes(0.026, 0.007, -0.012, "#4a2f20")
 	var red := MeshKit.paint("#d0262c", 0.45)
 	var flesh := 1.0 if tom else 0.45
-	MeshKit.add(_head, MeshKit.ball(0.011, 8), red, Vector3(0.009, -0.018 - 0.016 * flesh, -0.058), Vector3(0, 0, 0.15), Vector3(0.7, 2.6, 0.7) * flesh) # snood
-	for i in 6 if tom else 2: # wattles and caruncles
-		MeshKit.add(_neck, MeshKit.ball(0.017, 8), red, Vector3(0.012 * sin(i * 2.1), 0.17 - i * 0.022, -0.056 - 0.006 * (i % 2)), Vector3.ZERO, Vector3.ONE * (0.8 + 0.3 * (i % 3)) * flesh)
+	MeshKit.add(_head, MeshKit.ball(0.011, 12), red, Vector3(0.009, -0.018 - 0.016 * flesh, -0.058), Vector3(0, 0, 0.15), Vector3(0.7, 2.6, 0.7) * flesh) # snood
+	for i in 6 if tom else 2: # wattles and caruncles, set into the front of the neck
+		var y := 0.17 - i * 0.022
+		var lump := (0.8 + 0.3 * (i % 3)) * flesh
+		MeshKit.add(_neck, MeshKit.ball(0.017, 12), red, Vector3(0.012 * sin(i * 2.1), y, _front(bare, y) + 0.004 - 0.006 * (i % 2)), Vector3.ZERO, Vector3(1.0, 0.85, 0.8) * lump)
 	if tom: # beard
 		MeshKit.add(_body, MeshKit.rod(0.002, 0.012, 0.13, 6), MeshKit.paint("#141211", 0.9), Vector3(0, 0.33, -0.235), Vector3(-0.25, 0, 0))
 	_wing_pair(coat, 0.124, 0.43, -0.05, Vector3(1.05, 1.15, 1.12))
