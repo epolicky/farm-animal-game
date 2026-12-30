@@ -527,11 +527,31 @@ func _market(body: Control) -> void:
 		4: _market_sell(body)
 
 
+## Refreshing rebuilds the window, so put the new list back where the old one was.
+## Wait until the list has been laid out and is long enough: set any sooner, the
+## position is clamped to the top.
 func _keep_scroll(s: ScrollContainer) -> void:
-	s.get_v_scroll_bar().value_changed.connect(func(v): _scroll_at = int(v))
-	(func():
-		if is_instance_valid(s):
-			s.scroll_vertical = _scroll_at).call_deferred()
+	var bar := s.get_v_scroll_bar()
+	var target := _scroll_at
+	var state := {"restoring": target > 0}
+	bar.value_changed.connect(func(v):
+		if not state.restoring:
+			_scroll_at = int(v))
+	if not state.restoring:
+		return
+	var done := func(): state.restoring = false
+	# Layout can take a few passes in one frame; keep the position through all
+	# of them, then let the player's own scrolling be remembered again.
+	bar.changed.connect(func():
+		if state.restoring and bar.page > 0.0 and bar.max_value - bar.page >= target:
+			bar.value = target
+			if not get_tree().process_frame.is_connected(done):
+				get_tree().process_frame.connect(done, CONNECT_ONE_SHOT))
+	# Clicking or scrolling before the list is ready takes over.
+	for c: Control in [s, bar]:
+		c.gui_input.connect(func(e):
+			if e is InputEventMouseButton:
+				state.restoring = false)
 
 
 func _market_birds(body: Control) -> void:
