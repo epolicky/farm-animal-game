@@ -529,7 +529,8 @@ func _market(body: Control) -> void:
 
 ## Refreshing rebuilds the window, so put the new list back where the old one was.
 ## Layout takes a few passes, and until the last one the list can look too short,
-## which would push the position up. So set it again after every pass this frame.
+## which would push the position up. Some passes come a frame or two later (the
+## details beside the list), so set it again after every pass for a moment.
 ## If the list really did get shorter (an animal was sold), it ends at the bottom.
 func _keep_scroll(s: ScrollContainer) -> void:
 	var bar := s.get_v_scroll_bar()
@@ -541,14 +542,13 @@ func _keep_scroll(s: ScrollContainer) -> void:
 	if not state.restoring:
 		return
 	var done := func():
-		if state.restoring:
+		if state.restoring and is_instance_valid(bar):
 			state.restoring = false
 			_scroll_at = int(bar.value)
 	bar.changed.connect(func():
 		if state.restoring and bar.page > 0.0:
-			bar.value = target # clamped to the bottom if the list is shorter
-			if not get_tree().process_frame.is_connected(done):
-				get_tree().process_frame.connect(done, CONNECT_ONE_SHOT))
+			bar.value = target) # clamped to the bottom if the list is shorter
+	get_tree().create_timer(0.25).timeout.connect(done)
 	# Clicking or scrolling before the list is ready takes over.
 	for c: Control in [s, bar]:
 		c.gui_input.connect(func(e):

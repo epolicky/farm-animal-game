@@ -521,9 +521,24 @@ func _input_events() -> void:
 	await get_tree().process_frame
 	list = g.ui._window.find_children("*", "ScrollContainer", true, false)[0]
 	check(bottom > 0 and list.scroll_vertical == bottom, "picking from the bottom of a list keeps it scrolled down")
+	await get_tree().create_timer(0.3).timeout
 	list.scroll_vertical = 200
 	await get_tree().process_frame
 	check(g.ui._scroll_at == 200, "scrolling after a pick is remembered")
+	# On some computers part of the layout comes a frame late and briefly makes
+	# the list's box taller; the list must still end where it was.
+	list.scroll_vertical = 100000
+	await get_tree().process_frame
+	picks = list.find_children("*", "Button", true, false)
+	picks[picks.size() - 1].pressed.emit()
+	await get_tree().process_frame
+	list = g.ui._window.find_children("*", "ScrollContainer", true, false)[0]
+	var tall := list.custom_minimum_size
+	list.custom_minimum_size.y = 1400
+	await get_tree().process_frame
+	list.custom_minimum_size = tall
+	await get_tree().create_timer(0.3).timeout
+	check(list.scroll_vertical == bottom and g.ui._scroll_at == bottom, "a late layout pass doesn't move a list to the middle")
 	# Selling the last animal makes the list shorter; it stays at the bottom.
 	for i in 12:
 		g.add_chicken(Breeds.make("leghorn", 0), true, 40.0, Vector3(i, 0, 3))
