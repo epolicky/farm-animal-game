@@ -524,6 +524,22 @@ func _input_events() -> void:
 	list.scroll_vertical = 200
 	await get_tree().process_frame
 	check(g.ui._scroll_at == 200, "scrolling after a pick is remembered")
+	# Selling the last animal makes the list shorter; it stays at the bottom.
+	for i in 12:
+		g.add_chicken(Breeds.make("leghorn", 0), true, 40.0, Vector3(i, 0, 3))
+	g.ui.tab = 4
+	g.ui.refresh()
+	await get_tree().process_frame
+	list = g.ui._window.find_children("*", "ScrollContainer", true, false)[0]
+	list.scroll_vertical = 100000
+	await get_tree().process_frame
+	var sells := list.find_children("*", "Button", true, false)
+	sells[sells.size() - 1].pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	list = g.ui._window.find_children("*", "ScrollContainer", true, false)[0]
+	var end := list.get_v_scroll_bar().max_value - list.get_v_scroll_bar().page
+	check(end > 0 and list.scroll_vertical == int(end), "selling the last animal keeps the list at the bottom")
 	g.ui.close()
 
 
