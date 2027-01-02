@@ -39,7 +39,7 @@ set "GIT_TERMINAL_PROMPT=0"
   if exist "%ROOT%.git" (
     where git >nul 2>nul
     if not errorlevel 1 (
-      for /f "delims=" %%s in ('git -C "%ROOT%." status --porcelain --untracked-files=no 2^>nul') do set "DIRTY=1"
+      for /f "delims=" %%s in ('git -C "%ROOT%." status --porcelain --untracked-files^=no 2^>nul') do set "DIRTY=1"
       if defined DIRTY (
         echo This folder has unsaved changes to the game, so updates were not downloaded.
       ) else (
