@@ -26,6 +26,8 @@ One day lasts 10 minutes. The farm saves each morning and when you quit.
 
 The Games tab of policky-hq links to a [download page](https://claude.ai/artifact/XHRLNtFHs8Q3QJr2DXgGJ9) (Windows only). The zip leaves out the Godot engine, so `Play.bat` downloads it from Godot's GitHub page on first run. After changing the game, run `python policky-hq/build.py` and republish `policky-hq/site` to that artifact.
 
+To stay up to date without downloading again, clone the Git repository instead and play from the clone. Each time `Play.bat` runs there, it pulls any updates (fast-forward only) and, if there were some, refreshes Godot's cache before starting the game. It skips the pull when the folder has uncommitted changes to tracked files, and plays the version already there when it is offline or the pull fails. It never asks for a password: it needs an SSH key that works without one, or one loaded in ssh-agent.
+
 ## Files
 
 - `game/scripts/breeds.gd`: breeds, colours, genetics and cross recipes

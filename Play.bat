@@ -26,13 +26,44 @@ del "%ZIP%"
 if not exist "%EXE%" goto failed
 
 :import
-if exist "%ROOT%game\.godot\imported" goto play
-echo Getting the game ready...
-start "" /wait "%EXE%" --headless --path "%ROOT%game" --import
-
-:play
-start "" "%EXE%" --path "%ROOT%game"
-exit /b 0
+rem In a Git clone, get the other computers' updates first. An extracted zip has no .git folder and skips this.
+rem Everything from here to "exit" is one block: git pull may replace this file, and cmd reads a running batch
+rem file as it goes, so it must not read any more of it after the pull.
+set "OLD=%ROOT%godot\head-before.txt"
+set "NEW=%ROOT%godot\head-after.txt"
+set "UPDATED="
+set "DIRTY="
+if not defined GIT_SSH_COMMAND set "GIT_SSH_COMMAND=ssh -o BatchMode=yes -o ConnectTimeout=10"
+set "GIT_TERMINAL_PROMPT=0"
+(
+  if exist "%ROOT%.git" (
+    where git >nul 2>nul
+    if not errorlevel 1 (
+      for /f "delims=" %%s in ('git -C "%ROOT%." status --porcelain --untracked-files=no 2^>nul') do set "DIRTY=1"
+      if defined DIRTY (
+        echo This folder has unsaved changes to the game, so updates were not downloaded.
+      ) else (
+        echo Checking for updates...
+        git -C "%ROOT%." rev-parse HEAD > "%OLD%" 2>nul
+        git -C "%ROOT%." pull --ff-only --quiet
+        if errorlevel 1 echo Updates could not be downloaded. Playing the version already here.
+        git -C "%ROOT%." rev-parse HEAD > "%NEW%" 2>nul
+        "%SYS%\fc.exe" /b "%OLD%" "%NEW%" >nul 2>nul
+        if errorlevel 1 set "UPDATED=1"
+        del "%OLD%" "%NEW%" 2>nul
+      )
+    )
+  )
+  if defined UPDATED (
+    echo Updated. Getting the game ready...
+    start "" /wait "%EXE%" --headless --path "%ROOT%game" --import
+  ) else if not exist "%ROOT%game\.godot\imported" (
+    echo Getting the game ready...
+    start "" /wait "%EXE%" --headless --path "%ROOT%game" --import
+  )
+  start "" "%EXE%" --path "%ROOT%game"
+  exit /b 0
+)
 
 :failed
 if exist "%ZIP%" del "%ZIP%"
