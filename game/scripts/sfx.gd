@@ -1,5 +1,5 @@
 extends Node
-## Animal calls are recordings of real animals (see Sound credits in README.md).
+## Animal calls, predators included, are recordings of real animals (see Sound credits in README.md).
 ## The other sounds are synthesised at start-up.
 
 const RATE := 22050
@@ -18,12 +18,13 @@ func _ready() -> void:
 	# Recorded animal calls, in game/sounds.
 	for id in ChickenModel.CROWS.keys() + CALLS:
 		sounds[id] = load("res://sounds/%s.wav" % id)
+	for kind in Predator.KINDS: # each predator has its own growl and yelp
+		for call in ["growl", "yelp"]:
+			sounds["%s_%s" % [call, kind]] = load("res://sounds/%s_%s.wav" % [call, kind])
 	# Pitch points are [time, frequency, loudness].
 	sounds.coin = _voice(0.35, [[0.0, 1320, 0.0], [0.01, 1320, 0.7], [0.08, 1320, 0.5], [0.085, 1760, 0.7], [0.35, 1760, 0.0]], [1.0, 0.25, 0.1], 0.0)
 	sounds.pop = _voice(0.09, [[0.0, 300, 0.0], [0.01, 420, 0.9], [0.09, 800, 0.0]], [1.0, 0.2], 0.0)
 	sounds.hatch = _voice(0.7, [[0.0, 520, 0.0], [0.02, 520, 0.6], [0.16, 520, 0.2], [0.17, 660, 0.6], [0.32, 660, 0.2], [0.33, 880, 0.7], [0.7, 880, 0.0]], [1.0, 0.3, 0.12], 0.0)
-	sounds.yelp = _voice(0.5, [[0.0, 700, 0.0], [0.03, 1250, 1.0], [0.16, 700, 0.2], [0.2, 700, 0.0], [0.25, 1150, 0.9], [0.5, 520, 0.0]], [1.0, 0.7, 0.45, 0.25], 0.12)
-	sounds.growl = _voice(1.0, [[0.0, 85, 0.0], [0.15, 105, 0.9], [0.7, 95, 0.8], [1.0, 75, 0.0]], [0.6, 1.0, 0.9, 0.8, 0.6, 0.5, 0.4, 0.3], 0.5, 27.0)
 	sounds.step = _noise(0.1, 0.25, 0.25)
 	sounds.pour = _noise(0.7, 0.4, 0.5)
 	sounds.scatter = _noise(0.3, 0.4, 0.95)

@@ -71,7 +71,7 @@ func setup(id: String, target: Coop, safe: bool) -> void:
 func begin() -> void:
 	Game.predators.append(self)
 	_path = Game.world.route(position, coop.door_point())
-	Sfx.play_at("growl", position, 1.0, 0.0, 45.0)
+	Sfx.play_at("growl_" + kind, position, 1.0, 0.0, 45.0)
 
 
 func _exit_tree() -> void:
@@ -83,7 +83,7 @@ func flee(from: Vector3) -> void:
 		return
 	state = FLEE
 	_timer = 14.0
-	Sfx.play_at("yelp", position, 1.3 / scale.x, 2.0, 50.0)
+	Sfx.play_at("yelp_" + kind, position, randf_range(0.95, 1.05), 2.0, 50.0)
 	var away := position - from
 	away.y = 0
 	var edge := Game.world.half - 2.0
@@ -144,7 +144,7 @@ func _process(delta: float) -> void:
 					_face(g.position - position, delta)
 					break
 			if randf() < delta * 5.0:
-				Sfx.play_at(["squawk", "growl", "flap"].pick_random(), position, randf_range(0.8, 1.1), 0.0, 45.0)
+				Sfx.play_at(["squawk", "growl_" + kind, "flap"].pick_random(), position, randf_range(0.9, 1.05), 0.0, 45.0)
 			if _timer <= 0.0:
 				if defended:
 					_lose()
