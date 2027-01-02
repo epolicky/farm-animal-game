@@ -191,7 +191,7 @@ func treat() -> void:
 
 
 func bleat(db := -4.0) -> void:
-	Sfx.play_at("bleat", position + Vector3.UP * 0.6, randf_range(0.92, 1.08) * pow(135.0 / maxf(weight(), 10.0), 0.2), db, 26.0)
+	Sfx.play_at("bleat", position + Vector3.UP * 0.6, randf_range(0.92, 1.08) * pow(135.0 / maxf(weight(), 25.0), 0.2), db, 26.0)
 
 
 # --- behaviour ---------------------------------------------------------------

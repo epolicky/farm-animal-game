@@ -12,6 +12,8 @@ const CALLS := {
 	"guinea": {"cluck": "guinea2", "cluck2": "guinea2", "purr": "guinea2", "cackle": "guinea", "crow": "guinea", "squawk": "guinea"},
 	"turkey": {"cluck": "turkey", "cluck2": "turkey", "purr": "turkey", "cackle": "turkey", "crow": "gobble", "squawk": "turkey"},
 }
+## Weight in pounds of a bird whose calls play at the pitch they were recorded at.
+const VOICE_WEIGHT := {"chicken": 6.5, "duck": 7.5, "guinea": 3.2, "turkey": 18.0}
 
 var id := 0
 var title := ""
@@ -276,7 +278,14 @@ func _hop_toward(to: Vector3, time := 0.55) -> void:
 
 
 func cry(sound: String, db := -4.0, reach := 22.0) -> void:
-	var pitch := randf_range(0.94, 1.06) * pow(6.5 / maxf(weight(), 1.0), 0.18)
+	# The calls are recordings, so a bird of its kind's usual size plays them as
+	# recorded: bigger breeds sound lower, young birds higher.
+	var usual: float = VOICE_WEIGHT.get(species(), 6.5)
+	var pitch := randf_range(0.94, 1.06)
+	if _stage == "chick":
+		pitch *= pow(usual / ((dna.hen if female else dna.roo) * dna.genes.size), 0.1)
+	else:
+		pitch *= clampf(pow(usual / maxf(weight(), 0.5), 0.18), 0.8, 1.3)
 	var calls: Dictionary = CALLS.get(species(), {})
 	if _stage != "chick" and calls.has(sound):
 		sound = calls[sound]
